@@ -5,7 +5,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { 
   Users, Newspaper, Settings, LogOut, Search, Trash2, Plus, Edit, 
   Shield, Activity, Bell, Save, Server, Globe, Lock, 
-  RefreshCcw, AlertTriangle, Check, Database, X, Image, UserX, LogOutIcon
+  RefreshCcw, AlertTriangle, Check, Database, X, Image, UserX, LogOutIcon, Upload
 } from 'lucide-react';
 
 // Types
@@ -68,6 +68,7 @@ const STORAGE_KEYS = {
   USER_ROLE: 'user_role',
   USER_EMAIL: 'user_email',
   USER_NAME: 'user_name',
+  UPLOADED_IMAGES: 'uploaded_images', // Thêm key mới để lưu ảnh upload
 };
 
 // Notification helper functions
@@ -685,6 +686,52 @@ export const Admin = () => {
     setShowNewsModal(true);
   };
 
+  // Hàm upload ảnh
+  const handleImageUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>, isEditMode = false) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Kiểm tra kích thước file (tối đa 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Kích thước ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB');
+      return;
+    }
+
+    // Kiểm tra định dạng file
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      toast.error('Chỉ chấp nhận file ảnh (JPEG, PNG, JPG, GIF, WEBP)');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const imageDataUrl = e.target?.result as string;
+      
+      if (isEditMode && editingNews) {
+        setEditingNews({...editingNews, image: imageDataUrl});
+      } else {
+        setNewNews({...newNews, image: imageDataUrl});
+      }
+      
+      // Lưu ảnh vào localStorage
+      const uploadedImages = JSON.parse(localStorage.getItem(STORAGE_KEYS.UPLOADED_IMAGES) || '[]');
+      uploadedImages.push({
+        id: Date.now(),
+        dataUrl: imageDataUrl,
+        filename: file.name,
+        uploadDate: new Date().toISOString()
+      });
+      saveToLocalStorage(STORAGE_KEYS.UPLOADED_IMAGES, uploadedImages);
+      
+      toast.success(`Đã upload ảnh: ${file.name}`);
+    };
+    reader.onerror = () => {
+      toast.error('Lỗi khi đọc file ảnh');
+    };
+    reader.readAsDataURL(file);
+  }, [newNews, editingNews, saveToLocalStorage]);
+
   const handleSubmitNewNews = useCallback(() => {
     if (!newNews.title.trim()) {
       toast.error("Vui lòng nhập tiêu đề tin!");
@@ -1087,6 +1134,17 @@ export const Admin = () => {
     { value: 'https://images.unsplash.com/photo-1547407139-3c921a66005c?q=80&w=1000&auto=format&fit=crop', label: 'Trời quang' },
   ];
 
+  // Lấy danh sách ảnh đã upload
+  const getUploadedImages = useCallback(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.UPLOADED_IMAGES);
+      return saved ? JSON.parse(saved) : [];
+    } catch (error) {
+      console.error('Lỗi khi đọc uploaded images từ localStorage:', error);
+      return [];
+    }
+  }, []);
+
   // Notification type icons
   const getNotificationIcon = (type: Notification['type']) => {
     switch (type) {
@@ -1253,10 +1311,10 @@ export const Admin = () => {
               <select 
                 value={newUser.role}
                 onChange={(e) => setNewUser({...newUser, role: e.target.value as 'User' | 'Admin'})}
-                className="glass-input w-full p-3 rounded-xl"
+                className="glass-input w-full p-3 rounded-xl text-black"
               >
-                <option value="User">User</option>
-                <option value="Admin">Admin</option>
+                <option value="User" className="text-black">User</option>
+                <option value="Admin" className="text-black">Admin</option>
               </select>
             </div>
             <div>
@@ -1264,17 +1322,17 @@ export const Admin = () => {
               <select 
                 value={newUser.status}
                 onChange={(e) => setNewUser({...newUser, status: e.target.value as 'Active' | 'Blocked'})}
-                className="glass-input w-full p-3 rounded-xl"
+                className="glass-input w-full p-3 rounded-xl text-black"
               >
-                <option value="Active">Active</option>
-                <option value="Blocked">Blocked</option>
+                <option value="Active" className="text-black">Active</option>
+                <option value="Blocked" className="text-black">Blocked</option>
               </select>
             </div>
           </div>
-          <div className="text-xs text-slate-400 p-3 bg-black/20 rounded-lg">
+          {/* <div className="text-xs text-slate-400 p-3 bg-black/20 rounded-lg">
             <p><strong>📝 Lưu ý:</strong> User mới sẽ có mật khẩu mặc định: <code className="bg-black/40 px-1 py-0.5 rounded">123456</code></p>
             <p className="mt-1"><strong>⚠️ Cảnh báo:</strong> Email phải là duy nhất trong hệ thống.</p>
-          </div>
+          </div> */}
           <div className="flex justify-end gap-2 mt-6">
             <button 
               onClick={() => setShowUserModal(false)}
@@ -1328,10 +1386,10 @@ export const Admin = () => {
                 <select 
                   value={editingUser.role}
                   onChange={(e) => setEditingUser({...editingUser, role: e.target.value as 'User' | 'Admin'})}
-                  className="glass-input w-full p-3 rounded-xl"
+                  className="glass-input w-full p-3 rounded-xl text-black"
                 >
-                  <option value="User">User</option>
-                  <option value="Admin">Admin</option>
+                  <option value="User" className="text-black">User</option>
+                  <option value="Admin" className="text-black">Admin</option>
                 </select>
               </div>
               <div>
@@ -1339,10 +1397,10 @@ export const Admin = () => {
                 <select 
                   value={editingUser.status}
                   onChange={(e) => setEditingUser({...editingUser, status: e.target.value as 'Active' | 'Blocked'})}
-                  className="glass-input w-full p-3 rounded-xl"
+                  className="glass-input w-full p-3 rounded-xl text-black"
                 >
-                  <option value="Active">Active</option>
-                  <option value="Blocked">Blocked</option>
+                  <option value="Active" className="text-black">Active</option>
+                  <option value="Blocked" className="text-black">Blocked</option>
                 </select>
               </div>
             </div>
@@ -1394,34 +1452,55 @@ export const Admin = () => {
           </div>
           
           <div>
-            <label className="text-sm text-slate-300 mb-1 block">Danh mục</label>
+            <label className="text-sm text-black mb-1 block">Danh mục</label>
             <select
               value={newNews.category}
               onChange={(e) => setNewNews({...newNews, category: e.target.value})}
-              className="glass-input w-full p-3 rounded-xl"
+              className="glass-input w-full p-3 rounded-xl text-black"
             >
-              <option value="Thời tiết">Thời tiết</option>
-              <option value="Bão lũ">Bão lũ</option>
-              <option value="Không khí lạnh">Không khí lạnh</option>
-              <option value="Khí hậu">Khí hậu</option>
-              <option value="Mưa lũ">Mưa lũ</option>
-              <option value="Nắng nóng">Nắng nóng</option>
-              <option value="Dự báo">Dự báo</option>
-              <option value="Cảnh báo">Cảnh báo</option>
+              <option value="Thời tiết" className="text-black">Thời tiết</option>
+              <option value="Bão lũ" className="text-black">Bão lũ</option>
+              <option value="Không khí lạnh" className="text-black">Không khí lạnh</option>
+              <option value="Khí hậu" className="text-black">Khí hậu</option>
+              <option value="Mưa lũ" className="text-black">Mưa lũ</option>
+              <option value="Nắng nóng" className="text-black">Nắng nóng</option>
+              <option value="Dự báo" className="text-black">Dự báo</option>
+              <option value="Cảnh báo" className="text-black">Cảnh báo</option>
             </select>
           </div>
           
           <div>
-            <label className="text-sm text-slate-300 mb-1 block">URL Hình ảnh</label>
-            <div className="relative">
-              <input 
-                type="text" 
-                value={newNews.image}
-                onChange={(e) => setNewNews({...newNews, image: e.target.value})}
-                className="glass-input w-full p-3 rounded-xl pl-10"
-                placeholder="https://..."
-              />
-              <Image size={16} className="absolute left-3 top-3.5 text-slate-400"/>
+            <label className="text-sm text-slate-300 mb-1 block">Hình ảnh</label>
+            <div className="space-y-4">
+              {/* URL Input */}
+              <div className="relative">
+                <input 
+                  type="text" 
+                  value={newNews.image}
+                  onChange={(e) => setNewNews({...newNews, image: e.target.value})}
+                  className="glass-input w-full p-3 rounded-xl pl-10"
+                  placeholder="https://... hoặc upload từ máy tính"
+                />
+                <Image size={16} className="absolute left-3 top-3.5 text-slate-400"/>
+              </div>
+              
+              {/* Upload từ máy tính */}
+              <div className="relative">
+                <input 
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleImageUpload(e, false)}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  id="image-upload"
+                />
+                <div className="glass-input w-full p-3 rounded-xl border-2 border-dashed border-blue-500/30 hover:border-blue-500/50 transition-colors cursor-pointer bg-gradient-to-r from-blue-500/5 to-transparent">
+                  <div className="flex items-center justify-center gap-2">
+                    <Upload size={18} className="text-blue-400"/>
+                    <span className="text-blue-400 font-medium">Upload ảnh từ máy tính</span>
+                  </div>
+                  <p className="text-xs text-slate-400 text-center mt-1">Kéo thả hoặc click để chọn file (JPG, PNG, GIF, WEBP, tối đa 5MB)</p>
+                </div>
+              </div>
             </div>
             
             <div className="mt-2">
@@ -1447,6 +1526,40 @@ export const Admin = () => {
                 ))}
               </div>
             </div>
+            
+            {/* Hiển thị ảnh đã upload trước đó */}
+            {(() => {
+              const uploadedImages = getUploadedImages();
+              if (uploadedImages.length > 0) {
+                return (
+                  <div className="mt-2">
+                    <p className="text-xs text-slate-400 mb-2">Ảnh đã upload trước đó:</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {uploadedImages.slice(-6).reverse().map((img: any) => (
+                        <button
+                          key={img.id}
+                          type="button"
+                          onClick={() => setNewNews({...newNews, image: img.dataUrl})}
+                          className={`relative h-16 rounded-lg overflow-hidden border-2 transition-all ${newNews.image === img.dataUrl ? 'border-green-500 ring-2 ring-green-500/30' : 'border-white/10 hover:border-white/30'}`}
+                          title={img.filename}
+                        >
+                          <img 
+                            src={img.dataUrl} 
+                            alt={img.filename}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                          <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center">
+                            <span className="text-xs text-white font-medium truncate px-1">{img.filename.substring(0, 10)}...</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
             
             {newNews.image && (
               <div className="mt-2">
@@ -1538,34 +1651,55 @@ export const Admin = () => {
             </div>
             
             <div>
-              <label className="text-sm text-slate-300 mb-1 block">Danh mục</label>
+              <label className="text-sm text-black mb-1 block">Danh mục</label>
               <select
                 value={editingNews.category}
                 onChange={(e) => setEditingNews({...editingNews, category: e.target.value})}
-                className="glass-input w-full p-3 rounded-xl"
+                className="glass-input w-full p-3 rounded-xl text-black"
               >
-                <option value="Thời tiết">Thời tiết</option>
-                <option value="Bão lũ">Bão lũ</option>
-                <option value="Không khí lạnh">Không khí lạnh</option>
-                <option value="Khí hậu">Khí hậu</option>
-                <option value="Mưa lũ">Mưa lũ</option>
-                <option value="Nắng nóng">Nắng nóng</option>
-                <option value="Dự báo">Dự báo</option>
-                <option value="Cảnh báo">Cảnh báo</option>
+                <option value="Thời tiết" className="text-black">Thời tiết</option>
+                <option value="Bão lũ" className="text-black">Bão lũ</option>
+                <option value="Không khí lạnh" className="text-black">Không khí lạnh</option>
+                <option value="Khí hậu" className="text-black">Khí hậu</option>
+                <option value="Mưa lũ" className="text-black">Mưa lũ</option>
+                <option value="Nắng nóng" className="text-black">Nắng nóng</option>
+                <option value="Dự báo" className="text-black">Dự báo</option>
+                <option value="Cảnh báo" className="text-black">Cảnh báo</option>
               </select>
             </div>
             
             <div>
-              <label className="text-sm text-slate-300 mb-1 block">URL Hình ảnh</label>
-              <div className="relative">
-                <input 
-                  type="text" 
-                  value={editingNews.image || ''}
-                  onChange={(e) => setEditingNews({...editingNews, image: e.target.value})}
-                  className="glass-input w-full p-3 rounded-xl pl-10"
-                  placeholder="https://..."
-                />
-                <Image size={16} className="absolute left-3 top-3.5 text-slate-400"/>
+              <label className="text-sm text-slate-300 mb-1 block">Hình ảnh</label>
+              <div className="space-y-4">
+                {/* URL Input */}
+                <div className="relative">
+                  <input 
+                    type="text" 
+                    value={editingNews.image || ''}
+                    onChange={(e) => setEditingNews({...editingNews, image: e.target.value})}
+                    className="glass-input w-full p-3 rounded-xl pl-10"
+                    placeholder="https://... hoặc upload từ máy tính"
+                  />
+                  <Image size={16} className="absolute left-3 top-3.5 text-slate-400"/>
+                </div>
+                
+                {/* Upload từ máy tính */}
+                <div className="relative">
+                  <input 
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, true)}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    id="edit-image-upload"
+                  />
+                  <div className="glass-input w-full p-3 rounded-xl border-2 border-dashed border-blue-500/30 hover:border-blue-500/50 transition-colors cursor-pointer bg-gradient-to-r from-blue-500/5 to-transparent">
+                    <div className="flex items-center justify-center gap-2">
+                      <Upload size={18} className="text-blue-400"/>
+                      <span className="text-blue-400 font-medium">Upload ảnh từ máy tính</span>
+                    </div>
+                    <p className="text-xs text-slate-400 text-center mt-1">Kéo thả hoặc click để chọn file (JPG, PNG, GIF, WEBP, tối đa 5MB)</p>
+                  </div>
+                </div>
               </div>
               
               <div className="mt-2">
@@ -1591,6 +1725,40 @@ export const Admin = () => {
                   ))}
                 </div>
               </div>
+              
+              {/* Hiển thị ảnh đã upload trước đó */}
+              {(() => {
+                const uploadedImages = getUploadedImages();
+                if (uploadedImages.length > 0) {
+                  return (
+                    <div className="mt-2">
+                      <p className="text-xs text-slate-400 mb-2">Ảnh đã upload trước đó:</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {uploadedImages.slice(-6).reverse().map((img: any) => (
+                          <button
+                            key={img.id}
+                            type="button"
+                            onClick={() => setEditingNews({...editingNews, image: img.dataUrl})}
+                            className={`relative h-16 rounded-lg overflow-hidden border-2 transition-all ${editingNews.image === img.dataUrl ? 'border-green-500 ring-2 ring-green-500/30' : 'border-white/10 hover:border-white/30'}`}
+                            title={img.filename}
+                          >
+                            <img 
+                              src={img.dataUrl} 
+                              alt={img.filename}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                            <div className="absolute inset-0 bg-black/40 hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="text-xs text-white font-medium truncate px-1">{img.filename.substring(0, 10)}...</span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
               
               {editingNews.image && (
                 <div className="mt-2">

@@ -5,6 +5,7 @@ import {
   Save, Camera, Shield, Bell, Award, Map, Calendar,
   X
 } from 'lucide-react';
+import toast, { Toaster } from 'react-hot-toast';
 
 export const Profile = () => {
   const navigate = useNavigate();
@@ -87,13 +88,13 @@ export const Profile = () => {
     // Kiểm tra định dạng file
     const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      alert('Chỉ chấp nhận file ảnh (JPEG, PNG, GIF, WebP)');
+      toast.error('Chỉ chấp nhận file ảnh (JPEG, PNG, GIF, WebP)');
       return;
     }
 
     // Kiểm tra kích thước file (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert('File ảnh quá lớn. Vui lòng chọn file nhỏ hơn 5MB');
+      toast.error('File ảnh quá lớn. Vui lòng chọn file nhỏ hơn 5MB');
       return;
     }
 
@@ -104,6 +105,7 @@ export const Profile = () => {
       setAvatarPreview(result);
       // Lưu vào localStorage ngay lập tức
       localStorage.setItem('user_avatar', result);
+      toast.success('Đã cập nhật ảnh đại diện thành công!');
     };
     reader.readAsDataURL(file);
   };
@@ -115,6 +117,7 @@ export const Profile = () => {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+    toast.success('Đã xóa ảnh đại diện');
   };
 
   // Xử lý lưu thông tin - LƯU TẤT CẢ DỮ LIỆU
@@ -122,23 +125,42 @@ export const Profile = () => {
     e.preventDefault();
     setIsSaving(true);
     
-    // Giả lập API call
-    setTimeout(() => {
-      // Lưu TẤT CẢ thông tin vào localStorage
-      localStorage.setItem('user_name', profile.name);
-      localStorage.setItem('user_email', profile.email);
-      localStorage.setItem('user_phone', profile.phone);
-      localStorage.setItem('user_location', profile.location);
-      localStorage.setItem('user_bio', profile.bio);
-      localStorage.setItem('user_joinDate', profile.joinDate);
-      
-      if (avatarPreview) {
-        localStorage.setItem('user_avatar', avatarPreview);
+    // Sử dụng toast.promise để hiển thị loading và success
+    toast.promise(
+      new Promise<void>((resolve, reject) => {
+        setTimeout(() => {
+          try {
+            // Lưu TẤT CẢ thông tin vào localStorage
+            localStorage.setItem('user_name', profile.name);
+            localStorage.setItem('user_email', profile.email);
+            localStorage.setItem('user_phone', profile.phone);
+            localStorage.setItem('user_location', profile.location);
+            localStorage.setItem('user_bio', profile.bio);
+            localStorage.setItem('user_joinDate', profile.joinDate);
+            
+            if (avatarPreview) {
+              localStorage.setItem('user_avatar', avatarPreview);
+            }
+            
+            setIsSaving(false);
+            resolve();
+          } catch (error) {
+            setIsSaving(false);
+            reject(error);
+          }
+        }, 1000);
+      }),
+      {
+        loading: 'Đang lưu thông tin...',
+        success: (
+          <div>
+            <div className="font-bold">✅ Đã cập nhật hồ sơ thành công!</div>
+            <div className="text-sm">Thông tin của bạn đã được lưu</div>
+          </div>
+        ),
+        error: <div className="font-bold">❌ Lỗi khi lưu hồ sơ!</div>,
       }
-      
-      setIsSaving(false);
-      alert("Đã cập nhật hồ sơ thành công!");
-    }, 1000);
+    );
   };
 
   // Hàm xử lý thay đổi cho từng trường
@@ -147,13 +169,49 @@ export const Profile = () => {
       ...prev,
       [field]: value
     }));
-    
-    // Lưu ngay vào localStorage khi thay đổi (optional)
-    // localStorage.setItem(`user_${field}`, value);
   };
 
   return (
     <div className="min-h-screen w-full relative overflow-y-auto font-sans text-white bg-slate-950 pb-10">
+      
+      {/* Toast Container - GÓC DƯỚI BÊN PHẢI */}
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: '#1e293b',
+            color: '#fff',
+            borderRadius: '12px',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            padding: '16px',
+            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.3)',
+            minWidth: '300px',
+            maxWidth: '400px',
+          },
+          success: {
+            icon: '✅',
+            style: {
+              background: 'linear-gradient(135deg, #10b981, #059669)',
+            },
+          },
+          error: {
+            icon: '❌',
+            style: {
+              background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+            },
+          },
+          loading: {
+            style: {
+              background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
+            },
+          },
+        }}
+        containerStyle={{
+          bottom: 20,
+          right: 20,
+        }}
+      />
       
       {/* --- CSS HIỆU ỨNG (Đồng bộ với Dashboard) --- */}
       <style>{`
@@ -401,7 +459,9 @@ export const Profile = () => {
                                 disabled={isSaving}
                                 className="px-8 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition-all hover:scale-105 flex items-center gap-2 disabled:opacity-70"
                             >
-                                {isSaving ? <span className="animate-spin">⏳</span> : <Save size={20}/>}
+                                {isSaving ? (
+                                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                                ) : <Save size={20}/>}
                                 {isSaving ? 'Đang lưu...' : 'Lưu Thay Đổi'}
                             </button>
                         </div>
