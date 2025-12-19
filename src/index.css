@@ -1,0 +1,226 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+ 
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+  }
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+  }
+}
+ 
+@layer base {
+  * { @apply border-border; }
+  /* MẶC ĐỊNH (DARK MODE): Chữ Trắng */
+  body { 
+    @apply bg-background; 
+    color: #ffffff; 
+  }
+}
+
+/* --- 1. HIỆU ỨNG NỀN VŨ TRỤ (DARK MODE) --- */
+@keyframes aurora {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.bg-aurora {
+  background: linear-gradient(-45deg, #0f172a, #1e3a8a, #4f46e5, #0f172a);
+  background-size: 400% 400%;
+  animation: aurora 20s ease infinite;
+}
+.bg-aurora-alert {
+  background: linear-gradient(-45deg, #450a0a, #7f1d1d, #991b1b, #450a0a);
+  background-size: 400% 400%;
+  animation: aurora 20s ease infinite;
+}
+
+/* --- 2. KÍNH MỜ (DARK MODE) --- */
+.glass-card {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+.glass-sidebar { background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.1); }
+.glass-input, .glass-input-dark { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: white; transition: all 0.3s ease; }
+.glass-input:focus { border-color: #60a5fa; outline: none; }
+.glass-input-dark { background: rgba(0, 0, 0, 0.4); }
+
+/* --- 3. ANIMATIONS --- */
+@keyframes float-slow { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-20px); } }
+.animate-float { animation: float-slow 8s ease-in-out infinite; }
+
+@keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.animate-spin-slow { animation: spin-slow 30s linear infinite; }
+
+@keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 0.5; } 100% { transform: scale(2); opacity: 0; } }
+.listening-ring { position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 2px solid #ef4444; animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.chat-scroll::-webkit-scrollbar { width: 4px; }
+.chat-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+.nav-item-active { background: linear-gradient(to right, #2563eb, #3b82f6); box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4); border: 1px solid rgba(255,255,255,0.2); }
+
+
+/* =================================================================
+   ☀️ CẤU HÌNH LIGHT MODE (GIAO DIỆN SÁNG)
+   ================================================================= */
+
+body.light-mode {
+  color: #000000 !important; /* Mặc định chữ đen */
+}
+
+/* --- 1. HIỆU ỨNG NỀN & MÂY BAY (ĐÃ FIX) --- */
+/* Nền Aurora xanh pastel để thấy sóng lượn */
+body.light-mode .bg-aurora {
+  background: linear-gradient(-45deg, #ffffff, #bae6fd, #7dd3fc, #e0f2fe);
+  background-size: 400% 400%;
+  animation: aurora 15s ease infinite;
+}
+/* Đám mây nền (Floating Cloud) chuyển sang màu xám khói để nổi trên nền sáng */
+body.light-mode .absolute .lucide-cloud {
+    color: #64748b !important;
+    opacity: 0.3 !important;
+    filter: blur(1px);
+}
+/* Mặt trời nền (Floating Sun) chuyển sang màu cam vàng rực */
+body.light-mode .absolute .lucide-sun {
+    color: #f59e0b !important;
+    opacity: 0.2 !important;
+}
+/* Đảm bảo nền body trong suốt để thấy hiệu ứng */
+body.light-mode { background-color: transparent !important; }
+
+
+/* --- 2. XỬ LÝ CHỮ (ĐEN ĐẬM) --- */
+body.light-mode h1, body.light-mode h2, body.light-mode h3, body.light-mode h4,
+body.light-mode p, body.light-mode span, body.light-mode div, 
+body.light-mode td, body.light-mode th {
+    color: #000000 !important;
+    text-shadow: none !important;
+}
+/* Giữ màu trắng cho chữ trong nút bấm có nền màu */
+body.light-mode button[class*="bg-"] .text-white,
+body.light-mode .nav-item-active .text-white {
+    color: #ffffff !important;
+}
+
+/* --- 3. FIX NGÔI SAO VÀNG & ICON --- */
+body.light-mode .text-yellow-400, body.light-mode .fill-yellow-400,
+body.light-mode .text-yellow-500, body.light-mode .fill-yellow-500 {
+    color: #eab308 !important; /* Vàng Gold */
+    fill: #eab308 !important;
+}
+body.light-mode .text-white\/50 { color: #9ca3af !important; } /* Sao chưa chọn */
+body.light-mode .text-cyan-300 { color: #0284c7 !important; }
+body.light-mode .text-teal-300 { color: #0f766e !important; }
+body.light-mode .text-purple-300 { color: #7e22ce !important; }
+body.light-mode .text-orange-300 { color: #c2410c !important; }
+body.light-mode .text-red-400 { color: #dc2626 !important; }
+body.light-mode .text-blue-200 { color: #1e40af !important; }
+
+/* --- 4. Ô TÌM KIẾM & NÚT --- */
+body.light-mode form .relative.flex {
+    background-color: #ffffff !important;
+    border: 2px solid #94a3b8 !important;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1) !important;
+}
+body.light-mode input {
+    color: #000000 !important;
+    font-weight: 600 !important;
+}
+body.light-mode input::placeholder {
+    color: #475569 !important;
+    opacity: 1 !important;
+}
+/* Nút Favorite */
+body.light-mode button.backdrop-blur-md {
+    background-color: #ffffff !important;
+    border: 1px solid #94a3b8 !important;
+    color: #000000 !important;
+    font-weight: 600;
+}
+body.light-mode button.bg-blue-600 {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    border: none !important;
+}
+
+/* --- 5. THẺ KÍNH & BẢNG --- */
+body.light-mode .glass-card,
+body.light-mode .glass-sidebar {
+    background: rgba(255, 255, 255, 0.85) !important; /* Mờ nhẹ để thấy nền */
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
+}
+body.light-mode table thead { background: #e2e8f0 !important; }
+body.light-mode table tr { border-bottom: 1px solid #cbd5e1; }
+
+
+/* =================================================================
+   🤖 CẤU HÌNH CHATBOT LIGHT MODE (TRẮNG SẠCH & RÕ NÉT)
+   ================================================================= */
+
+/* 1. Khung Chat (Container) */
+body.light-mode .glass-card.shadow-2xl {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* 2. Header Chat (Xanh & Chữ Trắng) */
+body.light-mode .bg-gradient-to-r.from-blue-600 {
+    background: linear-gradient(to right, #2563eb, #3b82f6) !important;
+    border-bottom: 1px solid #bfdbfe !important;
+}
+body.light-mode .bg-gradient-to-r.from-blue-600 .text-white,
+body.light-mode .bg-gradient-to-r.from-blue-600 button {
+    color: #ffffff !important;
+}
+
+/* 3. Vùng tin nhắn (Body) */
+body.light-mode .bg-slate-900\/90 {
+    background-color: #ffffff !important;
+}
+
+/* 4. Tin nhắn của BOT (Xám nhạt, Chữ Đen) */
+body.light-mode .bg-white\/10.text-slate-200 {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important; /* Đen đậm */
+    border: 1px solid #e2e8f0 !important;
+    font-weight: 500 !important;
+}
+
+/* 5. Tin nhắn của USER (Xanh, Chữ Trắng) */
+body.light-mode .bg-blue-600.text-white {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+/* 6. Vùng nhập liệu (Footer) */
+body.light-mode .bg-slate-900.border-t {
+    background-color: #ffffff !important;
+    border-top: 1px solid #e2e8f0 !important;
+}
+
+/* 7. Ô Input trong Chat */
+body.light-mode input.bg-white\/5 {
+    background-color: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+}
+body.light-mode input.bg-white\/5::placeholder {
+    color: #94a3b8 !important;
+}
+
+/* 8. Nút Micro (Xám) */
+body.light-mode button.bg-white\/10 {
+    background-color: #f1f5f9 !important;
+    color: #64748b !important;
+}
